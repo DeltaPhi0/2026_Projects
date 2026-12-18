@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="24" viewBox="0 0 920 24" role="img" aria-hidden="true">
+  <defs>
+    <linearGradient id="leftLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#121010" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#5a4932" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#d4ab6a" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="rightLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d4ab6a" stop-opacity="0.9"/>
+      <stop offset="60%" stop-color="#5a4932" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#121010" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <line x1="16" y1="12" x2="438" y2="12" stroke="url(#leftLine)" stroke-width="1"/>
+  <text x="460" y="16" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="13" fill="#d4ab6a">◈</text>
+  <line x1="482" y1="12" x2="904" y2="12" stroke="url(#rightLine)" stroke-width="1"/>
+</svg>

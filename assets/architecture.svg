@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="264" viewBox="0 0 920 264" role="img" aria-label="Phi host system architecture diagram">
+  <rect x="1" y="1" width="918" height="262" rx="12" fill="#121010" stroke="#5a4932" stroke-width="1.2"/>
+
+  <text x="24" y="30" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11.5" font-weight="700" letter-spacing="1.2" fill="#b5aa9d">
+    <tspan fill="#d4ab6a">◈ </tspan>PHI HOST ARCHITECTURE · TRAFFIC, BOOT, AND BACKUPS
+  </text>
+  <line x1="24" y1="42" x2="896" y2="42" stroke="#2c241b" stroke-width="1"/>
+
+  <!-- Top Row: Web Traffic Path -->
+  <rect x="24" y="58" width="186" height="72" rx="8" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="117" y="88" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#d4ab6a">INTERNET + CF</text>
+  <text x="117" y="110" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#b5aa9d">Cloudflare Proxy</text>
+
+  <line x1="210" y1="94" x2="240" y2="94" stroke="#d4ab6a" stroke-width="1.5"/>
+  <polygon points="246,94 238,89 238,99" fill="#d4ab6a"/>
+
+  <rect x="246" y="58" width="190" height="72" rx="8" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="341" y="88" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#d4ab6a">CLOUDFLARED</text>
+  <text x="341" y="110" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#b5aa9d">Outbound Tunnel</text>
+
+  <line x1="436" y1="94" x2="466" y2="94" stroke="#d4ab6a" stroke-width="1.5"/>
+  <polygon points="472,94 464,89 464,99" fill="#d4ab6a"/>
+
+  <rect x="472" y="58" width="196" height="72" rx="8" fill="#1a1717" stroke="#5a4932" stroke-width="1.2"/>
+  <text x="570" y="88" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#e8c996">NGINX PROXY</text>
+  <text x="570" y="110" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#b5aa9d">Bridge Networks</text>
+
+  <line x1="668" y1="94" x2="698" y2="94" stroke="#d4ab6a" stroke-width="1.5"/>
+  <polygon points="704,94 696,89 696,99" fill="#d4ab6a"/>
+
+  <rect x="704" y="58" width="192" height="72" rx="8" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="800" y="88" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="12" font-weight="700" fill="#d4ab6a">DOCKER + RUST</text>
+  <text x="800" y="110" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="12" fill="#b5aa9d">Isolated Containers</text>
+
+  <!-- Bottom Left: Power and Boot Path -->
+  <rect x="24" y="150" width="424" height="90" rx="8" fill="#161313" stroke="#2c241b" stroke-width="1"/>
+  <text x="38" y="171" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" font-weight="700" letter-spacing="1" fill="#d4ab6a">POWER AND BOOT PATH</text>
+
+  <rect x="38" y="184" width="114" height="42" rx="6" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="95" y="209" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#e2d9cd">VPN Gateway</text>
+
+  <line x1="152" y1="205" x2="170" y2="205" stroke="#5a4932" stroke-width="1.4"/>
+  <polygon points="175,205 168,201 168,209" fill="#d4ab6a"/>
+
+  <rect x="175" y="184" width="132" height="42" rx="6" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="241" y="209" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#e2d9cd">WoL + Dropbear</text>
+
+  <line x1="307" y1="205" x2="325" y2="205" stroke="#5a4932" stroke-width="1.4"/>
+  <polygon points="330,205 323,201 323,209" fill="#d4ab6a"/>
+
+  <rect x="330" y="184" width="104" height="42" rx="6" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="382" y="209" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#e2d9cd">LUKS Unlock</text>
+
+  <!-- Bottom Right: Offsite Backup Path -->
+  <rect x="472" y="150" width="424" height="90" rx="8" fill="#161313" stroke="#2c241b" stroke-width="1"/>
+  <text x="486" y="171" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="10.5" font-weight="700" letter-spacing="1" fill="#d4ab6a">OFFSITE BACKUP PATH</text>
+
+  <rect x="486" y="184" width="110" height="42" rx="6" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="541" y="209" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#e2d9cd">Daily Cron</text>
+
+  <line x1="596" y1="205" x2="614" y2="205" stroke="#5a4932" stroke-width="1.4"/>
+  <polygon points="619,205 612,201 612,209" fill="#d4ab6a"/>
+
+  <rect x="619" y="184" width="118" height="42" rx="6" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="678" y="209" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#e2d9cd">tar + rclone</text>
+
+  <line x1="737" y1="205" x2="755" y2="205" stroke="#5a4932" stroke-width="1.4"/>
+  <polygon points="760,205 753,201 753,209" fill="#d4ab6a"/>
+
+  <rect x="760" y="184" width="122" height="42" rx="6" fill="#1a1717" stroke="#3a3026" stroke-width="1"/>
+  <text x="821" y="209" text-anchor="middle" font-family="ui-monospace, 'JetBrains Mono', monospace" font-size="11" font-weight="600" fill="#e2d9cd">Google Drive</text>
+</svg>

@@ -1,35 +1,41 @@
-# Containerized infrastructure & microservices
+<img src="../assets/header-docker.svg" alt="03 Docker Infrastructure" width="100%" />
+
+<br/>
+
+[← Back to Index](../README.md) · [Remote Boot](../remoteBoot/README.md) · [Cloud Backup](../automatedBackup/README.md) · **Docker Stack** · [Rust Website](../website/README.md)
+
+---
 
 ## Overview
-My homelab is entirely containerized. To maintain high availability and prevent single points of failure, I manage my infrastructure using a microservices approach across 20+ separate Docker compose stacks. 
 
-This repository segment outlines my container architecture, my security philosophy regarding Docker networks, and an exact example of my deployment code.
+Every service on my home server runs inside Docker. Instead of bundling unrelated apps into one large Compose file, I keep over 20 separate Docker Compose stacks so breaking or updating one service leaves the rest untouched.
 
-## Network Security & Routing Architecture
+This page covers how the containers are grouped, how Docker bridge networks keep databases isolated, and a full Compose configuration from the server.
 
-Every container in my stack adheres to strict network isolation policies. Backend databases never touch the host network, and all external traffic is routed exclusively through a single reverse proxy (Nginx Proxy Manager) with forced SSL/TLS.
+## Network Isolation and Routing
 
+Backend databases never bind ports on the host machine and never join the public proxy network. External requests enter through a single reverse proxy (Nginx Proxy Manager) with TLS enabled.
 
-## Services
-Currently, I manage over 20 active containers spread across multiple directories. Here is a high level breakdown of the core services operating on the server:
+## Services Running on Phi
 
 | Category | Services Deployed | Purpose |
 | :--- | :--- | :--- |
-| **Edge, Routing** | NPM, Pi-hole | DNS resolution, ad-blocking, and SSL reverse proxying. |
-| **Monitoring, CI/CD** | Watchtower, Uptime Kuma, Dozzle, Dashdot, Deunhealth | Automated image patching, uptime alerting, container health checks, and live log monitoring. |
-| **Data, Productivity** | Immich, Trilium, Anki Sync, Nextcloud, Vaultwarden | Machine learning photo backups, knowledge management, cloud storage, and secure credential management. |
-| **Media, Education** | The "Arr" Stack, Jellyseerr, Navidrome, Kavita, Audiobookshelf, Moodle | Automated media acquisition, indexing, and self hosted e-learning. |
-| **Development** | Code-Server | Browser based VS Code environment for remote scripting. |
+| **DNS and Routing** | Nginx Proxy Manager, Pihole | Local DNS resolution, ad blocking, and TLS reverse proxying. |
+| **Monitoring and Updates** | Watchtower, Uptime Kuma, Dozzle, Dashdot, Deunhealth | Automatic container updates, uptime alerts, health restarts, and live log viewing. |
+| **Data and Notes** | Immich, Trilium, Anki Sync, Nextcloud, Vaultwarden | Photo backups with search, personal notes, flashcard sync, file storage, and password vault. |
+| **Media and Learning** | The Arr Stack, Jellyseerr, Navidrome, Kavita, Audiobookshelf, Moodle | Media automation, music, ebooks, audiobooks, and self hosted courses. |
+| **Development** | Code Server | Browser based VS Code editor for remote edits on the server. |
 
-## Infrastructure as Code (Showcase: 4gaBoards)
-Below is my actual configuration for deploying a project management board. This one is one of my personal favorites, so I really do recommend using it :) 
+## Compose Example: `4gaBoards`
 
-**Key decisions:**
+Below is the configuration I use for running `4gaBoards`, a project board I use daily and recommend trying.
 
-1. **closed space databases:** The `db` container only exists on the `boards-network`. No ports are bound to the host, making it completely invisible to the outside world.
-2. **Reverse proxy:** Port bindings on the application container are completely removed. Access is only permitted through the external `proxy-net` via Nginx Proxy Manager (`TRUST_PROXY: "true"`).
-3. **Lifecycle management:** The `db` container includes a specific label to explicitly block Watchtower from auto updating it, preventing unexpected schems changes or database corruption.
-4. **Prevention:** The application relies on a strict healthcheck ping (`pg_isready`) before it is allowed to start, preventing crash loops during server reboots.
+**Key choices:**
+
+1. **Private database network**: The `db` container sits only on `boards-network` with zero host port mappings, so nothing outside the stack can reach PostgreSQL.
+2. **Proxy only access**: The app container binds no host ports. Traffic reaches it only through the external `proxy-net` bridge managed by Nginx Proxy Manager (`TRUST_PROXY: "true"`).
+3. **Pinned database updates**: A Watchtower label blocks automatic major image updates on `db` to avoid surprise schema changes or database corruption.
+4. **Startup health check**: The app container waits until `pg_isready` passes before starting, preventing boot crash loops after a server restart.
 
 ```yaml
 services:
@@ -58,14 +64,14 @@ services:
     container_name: 4gaboards-app
     restart: always
     networks:
-      - boards-network  # Private talk to DB
-      - proxy-net       # Public talk to NPM
+      - boards-network  # Private database link
+      - proxy-net       # Public proxy link to NPM
     volumes:
       - user-avatars:/home/user/Pictures/avatars
       - project-background-images:/home/user/Pictures/projBackground
       - attachments:/home/user/Pictures/attachments
     environment:
-      BASE_URL: [https://boards.mydomain.com](https://boards.mydomain.com)
+      BASE_URL: https://boards.mydomain.com
       SECRET_KEY: ${SECRET_KEY}
       DATABASE_URL: postgresql://postgres:${DB_PASSWORD}@4gaboards-db/4gaBoards
       NODE_ENV: production
@@ -84,3 +90,4 @@ networks:
   boards-network:
   proxy-net:
     external: true
+```

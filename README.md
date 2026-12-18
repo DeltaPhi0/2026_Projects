@@ -1,48 +1,127 @@
-# Projects
+<div align="center">
 
-> This repository is meant for anyone curious enough to look into my thought processes and my self-imposed goals. Sometimes I may shoot myself in the foot, but that's okay!
+<img src="./assets/banner.svg" alt="2026 Projects homelab banner" width="100%" />
 
-Welcome to my central project repository. I am an aspiring Cybersecurity Analyst, and this space serves as a living record of my technical journey, my homelab evolution, and my custom automation scripts. 
+<br/>
 
-I believe the best way to learn complex systems is to build them, break them, and figure out how to put them back together securely. If you are a hiring manager, a fellow enthusiast, or just passing by, you will find my practical implementations of Linux administration, network security, and infrastructure as code here.
+**[Remote Boot](./remoteBoot)** · **[Cloud Backup](./automatedBackup)** · **[Docker Stack](./docker)** · **[Rust Website](./website)** · **[me.bydelta.dev](https://me.bydelta.dev)** · **[Profile](https://github.com/DeltaPhi0)**
 
----
+</div>
 
-## Directory Index
+<img src="./assets/divider.svg" alt="" width="100%" />
 
-Below are the active projects and systems currently documented in this repository. Click on any folder to read its specific documentation, architecture and source code.
+### Overview
 
-### 1. [Remote Boot and LUKS Unlocker](./remoteBoot)
-A custom bash script designed to manage an encrypted, headless server. It features Wake on LAN triggering via a VPN gateway and a Dropbear initramfs SSH implementation to remotely pass LUKS decryption keys during the boot sequence.
+> This repository is where I document how I set up my hardware, what I want to build next, and why I picked each approach. Sometimes I break my own server, fix it, and write down the lesson.
 
-### 2. [Automated Cloud Backup](./automatedBackup)
-A custom Bash automation script that ensures my critical homelab data is never lost. It handles the compression of system configurations and Docker files into timestamped archives, followed by automated synchronization to an off site cloud provider (in my case, google's).
+Here you will find the setups, scripts, and configs running on **Phi**, my Linux home server. Everything focuses on practical Linux administration, network isolation, automated backups, and hosting small services without paying for cloud VMs.
 
-### 3. [Docker Infrastructure](./docker)
-A look at my containerized homelab environment. This section breaks down how I use Docker Compose to manage over 30 active containers, including secure routing via Nginx Proxy Manager, internal network isolation, and databases management.
+<img src="./assets/divider.svg" alt="" width="100%" />
 
-### 4. [My personal zero cost Website](./website)
-After finding out about [eu.org](https://nic.eu.org/), I knew I had to build my own website. While my passion remains in automation and building tools, this project was a great dive into full stack deployment and public facing security.
+### System Overview
 
----
+<img src="./assets/architecture.svg" alt="Phi host architecture showing traffic, boot, and backup paths" width="100%" />
 
-## Live dashboard and container monitoring preview
+<img src="./assets/divider.svg" alt="" width="100%" />
 
-![Homarr - Real time system metrics, heavily edited](./screenshots/homarr.png)
+### Project Index
 
-*My Homarr dashboard showing hardware usage, active Docker containers, service URLs, and  much more.*
+<table>
+<tr>
+<td width="50%" valign="top">
 
-![Dozzle - Real time container logs and resource usage](./screenshots/dozzle.png)
+#### `01` · [Remote Boot and LUKS Unlocker](./remoteBoot)
 
-*Dozzle dashboard showing multiple active containers, CPU/RAM metrics, and log streams for services like Immich, Flaresolverr,  Homarr etc.*
+Bash scripts for powering on and unlocking an encrypted, headless Linux server. Triggers Wake on LAN from a VPN gateway and opens an interactive Dropbear initramfs SSH session to enter the LUKS passphrase during early boot.
 
----
-## My methodology
+</td>
+<td width="50%" valign="top">
 
-When building these projects, I try to adhere to the following principles:
-* **Security First:** Moving away from default credentials, utilizing key based authentication, and encrypting data at rest.
-* **Automation:** If I have to do it more than twice, I need to write a script for it.
-* **Documentation:** Writing down my methodology so that the future me (or anyone reading this) can understand exactly why a specific decision was made.
+#### `02` · [Automated Cloud Backup](./automatedBackup)
 
-## Connect With Me
-If you have feedback on my code, suggestions for better security practices, or just want to talk about homelabs and anything else really, feel free to reach out via the contact links on my main GitHub profile.
+Daily Bash scripts managed by cron that archive Docker volumes and host configuration directories into timestamped `.tar.gz` bundles, handle `tar` warning exit codes cleanly, and upload them offsite with `rclone`.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+#### `03` · [Docker Infrastructure](./docker)
+
+Breakdown of over 20 active containers split across separate Docker Compose stacks. Covers internal bridge isolation, single entry routing through Nginx Proxy Manager, container health checks, and a real Compose example.
+
+</td>
+<td width="50%" valign="top">
+
+#### `04` · [Self Hosted Rust Website](./website)
+
+Personal website hosted on Phi for zero monthly hosting cost using an `eu.org` domain, `cloudflared`, Nginx Proxy Manager, and a `crimson` Rust (`Axum` and SQLite) backend with zero open ports on the home router.
+
+</td>
+</tr>
+</table>
+
+<img src="./assets/divider.svg" alt="" width="100%" />
+
+### Live Dashboard Previews
+
+<table>
+<tr>
+<td width="50%" valign="top" align="center">
+
+<a href="./screenshots/homarr.png"><img src="./screenshots/homarr.png" alt="Homarr dashboard showing system metrics and service shortcuts" width="100%" /></a>
+
+**Homarr** · CPU, memory, active Docker containers, and local service links
+
+</td>
+<td width="50%" valign="top" align="center">
+
+<a href="./screenshots/dozzle.png"><img src="./screenshots/dozzle.png" alt="Dozzle live container logs and resource usage" width="100%" /></a>
+
+**Dozzle** · Live container logs and resource stats for Immich, FlareSolverr, and Homarr
+
+</td>
+</tr>
+</table>
+
+<img src="./assets/divider.svg" alt="" width="100%" />
+
+### Core Rules
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+#### Security by Default
+
+Remove default passwords, require SSH key login, encrypt disks at rest with LUKS, and keep database ports off the host network.
+
+</td>
+<td width="33%" valign="top">
+
+#### Automate Repeats
+
+If a task has to be done more than twice by hand, turn it into a small script that logs what happened and fails loudly on errors.
+
+</td>
+<td width="33%" valign="top">
+
+#### Write Things Down
+
+Record config choices and network paths clearly so future me, or anyone reading these folders, can see why each piece exists.
+
+</td>
+</tr>
+</table>
+
+<img src="./assets/divider.svg" alt="" width="100%" />
+
+<div align="center">
+
+Questions, feedback, or security tips? Reach out through my **[GitHub profile](https://github.com/DeltaPhi0)** or **[me.bydelta.dev](https://me.bydelta.dev)**.
+
+<br/>
+
+<img src="./assets/footer.svg" alt="2026_projects hosted on Phi" width="100%" />
+
+</div>

@@ -1,33 +1,42 @@
-# Hardened self hosted website
+<img src="../assets/header-website.svg" alt="04 Self Hosted Rust Website" width="100%" />
+
+<br/>
+
+[← Back to Index](../README.md) · [Remote Boot](../remoteBoot/README.md) · [Cloud Backup](../automatedBackup/README.md) · [Docker Stack](../docker/README.md) · **Rust Website**
+
+---
 
 ## Overview
-This project was a study in **network isolation and defensive systems.** Instead of using traditional hosting, I host my personal website on my local hardware (**'Phi'**) using a multi layered Docker environment. 
 
-The goal was to achieve a professional website for **€0**. By using Cloudflare Tunnels and strict Docker networking, I have exposed the site to the public internet without opening a single port on my home router!
+Instead of paying for cloud hosting, I run my personal website on my home server (**Phi**) inside isolated Docker networks.
 
-## The "gatekeeper" architecture
-I utilize a "Need to Know" networking model. Even though services reside on the same physical host, they are isolated at the bridge level to prevent lateral movement.
+The goal was a fast personal site at **zero monthly hosting cost**. Using Cloudflare Tunnels and separate bridge networks, the site is reachable from the public internet without opening a single port on my home router.
 
-### Network Flow:
-1. **Public Layer**: Traffic hits the `eu.org` domain, proxied through Cloudflare.
-2. **Tunnel Layer**: The `cloudflared` container establishes an outbound connection. It sits on **Network A**.
-3. **Proxy Layer**: **Nginx Proxy Manager (NPM)** acts as the sole bridge. It is the only container with interfaces on both **Network A** and **Network B**.
-4. **Application Layer**: The **Rust/Axum backend** and Nginx static server sit on Network B, with no direct path to the tunnel or the internet.
+## Network Isolation
+
+Even when services live on the same machine, they are split across separate Docker bridge networks so the tunnel container cannot talk directly to the web application.
+
+### Traffic Path
+
+1. **Public DNS and Proxy**: Requests arrive at the `eu.org` domain through Cloudflare.
+2. **Tunnel Container**: `cloudflared` maintains an outbound tunnel from **Network A** (`tunnel-net`).
+3. **Reverse Proxy Bridge**: **Nginx Proxy Manager (NPM)** is the only container attached to both **Network A** and **Network B** (`tunnel-net2`).
+4. **Application Container**: The `crimson` **Rust (`Axum`)** server and static files sit on **Network B** with no direct route to the tunnel or the open internet.
 
 ```mermaid
 graph LR
     subgraph Internet
-        User[Visitor] --> CF[Cloudflare WAF]
+        User[Visitor] --> CF[Cloudflare Proxy]
     end
 
     subgraph Phi_Host [Home Server: Phi]
         direction TB
-        subgraph Net_A [Docker Network: Tunnel inside]
+        subgraph Net_A [Docker Network: Tunnel]
             Tunnel[cloudflared]
         end
 
-        subgraph Net_B [Docker Network: Web private]
-            Web[Nginx/Static]
+        subgraph Net_B [Docker Network: Web]
+            Web[Static Files]
             App[Rust Axum Backend]
         end
 
@@ -40,48 +49,45 @@ graph LR
     Proxy --- App
 ```
 
-## Key technical implementation
+---
 
-### 1. Advanced segmentation
-To ensure maximum security, I configured the `docker-compose.yml` to define strictly separate networks. 
+## Implementation Details
 
-* **The isolation**: The `cloudflared` container and the website container cannot communicate directly.
-* **The bridge**: Traffic must be brokered through the **NPM**, allowing me to inspect and control flow between the two segments.
+### 1. Network Segmentation
 
-### 2. Backend (Rust/Axum)
-The backend is built with memory safety and security as priorities:
+In `docker-compose.yml`, `cloudflared` and `crimson` sit on separate external networks (`tunnel-net` and `tunnel-net2`).
 
-* **Rate limiting**: Integrated `tower-governor` to enforce a **1MB + 1 request/60s/IP** limit on the contact form to prevent automated spam and DOS.
-* **Input validation**: All user input is sanitized and validated via the `validator` crate before reaching the database.
-* **Security headers**: Explicitly injected `Content-Security-Policy`, `X-Frame-Options`, and `X-Content-Type-Options` to mitigate XSS and Clickjacking.
+* **No direct path**: `cloudflared` cannot reach the Rust container directly.
+* **Single bridge**: All requests pass through **Nginx Proxy Manager**, keeping routing and TLS handling in one place.
 
-### 3. Container security
-* **Multistage builds**: The `Dockerfile` uses a builder stage to compile the binary; the final runtime image contains **zero source code** and no build tools, drastically reducing the attack surface.
-* **Non root execution**: The application runs under a dedicated `appuser`, ensuring that a process breach does not grant root access to the container or host.
+### 2. Rust Backend (`crimson`)
 
-### 4. Firewall hardening
-I modified my host's **UFW** to ensure:
+The backend in [`src/`](./src) uses `Axum`, `SQLx`, and SQLite:
 
-* **Internal routing only**: Nginx is restricted to internal Docker network traffic.
-* **No open ports**: Since I use a Cloudflare Tunnel, I have **0 open ports** on my router. This effectively hides my home IP from potential botnets and scanners.
+* **Rate and size limits**: `tower-governor` restricts contact form submissions to `1` request every `60` seconds per IP (with a burst of `2`) and CLI requests to `1` per second, while `RequestBodyLimitLayer` caps request bodies at `2 MB` to block spam and DoS floods.
+* **Input validation**: Form fields are validated with the `validator` crate and checked for blank values before writing to SQLite.
+* **Response headers**: `routes.rs` explicitly sets `Content-Security-Policy`, `X-Frame-Options` (`DENY`), and `X-Content-Type-Options` (`nosniff`) to block XSS and clickjacking.
 
-### 5. SSL and edge security
-* **Domain**: Secured a free community TLD via `eu.org`.
-* **Encryption**: Implemented full SSL/TLS Let's Encrypt.
+### 3. Container Setup
+
+* **Two stage build**: [`Dockerfile`](./Dockerfile) compiles the release binary in `rust:latest` and copies only the compiled `crimson-engine` binary and `public` folder into `debian:bookworm-slim`.
+* **Unprivileged user**: The container creates `appuser` (`--disabled-login --no-create-home --system`) and switches to `USER appuser` before running the binary.
+
+### 4. Host Firewall and Domain
+
+* **Zero open router ports**: Because `cloudflared` connects outward, the home router exposes zero inbound ports and hides my residential IP from scanners.
+* **Host firewall**: **UFW** restricts host traffic while Docker containers communicate internally over bridge networks.
+* **Domain and TLS**: Uses a free `eu.org` domain with Let's Encrypt TLS certificates.
 
 ---
 
-## Technical Toolkit
+## Stack Summary
 
 | Component | Choice | Purpose |
 | :--- | :--- | :--- |
-| **Language** | Rust (Axum) | Secure, memory safe, and high performance backend. |
-| **Domain** | `eu.org` | Permanent €0 community backed TLD(better than some paid options, also). |
-| **Tunnel** | `cloudflared` | Zero entryway tunnel (no port forwarding). |
-| **Proxy** | Nginx Proxy Manager | Traffic brokering and SSL (Let's Encrypt) management. |
-| **Database** | SQLite | Lightweight, encrypted at rest persistence for messages. |
-| **Security** | UFW / Cloudflare | Multi layer perimeter and defense. |
-
----
-
-> **SOC Analyst Perspective**: This project demonstrates the practical application of **Attack Surface Reduction**. By treating a simple personal site with the same rigor as an enterprise application: using isolation, least privilege, and deterministic builds, I have created a resilient environment.
+| **Backend** | Rust (`Axum`, `SQLx`) | Memory safe API, CLI endpoint, and static file server. |
+| **Domain** | `eu.org` | Free community domain registration. |
+| **Tunnel** | `cloudflared` | Outbound tunnel without router port forwarding. |
+| **Proxy** | Nginx Proxy Manager | Internal bridge routing and Let's Encrypt TLS. |
+| **Database** | SQLite | Lightweight storage for contact form messages. |
+| **Firewall** | UFW and Cloudflare | Host filtering and public proxy protection. |

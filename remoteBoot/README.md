@@ -1,55 +1,68 @@
-# Remote boot & remote LUKS unlocker
+<img src="../assets/header-remote-boot.svg" alt="01 Remote Boot and LUKS Unlocker" width="100%" />
+
+<br/>
+
+[← Back to Index](../README.md) · **Remote Boot** · [Cloud Backup](../automatedBackup/README.md) · [Docker Stack](../docker/README.md) · [Rust Website](../website/README.md)
+
+---
 
 ## Overview
-This project documents my custom script for remotely waking and decrypting my headless, full disk encrypted (LUKS) homelab server. 
 
-Instead of leaving a high powered ex gaming PC running 24/7, this setup allows me to keep the server powered down and encrypted at rest. When compute power is needed, I trigger a shell environment that wakes the server, waits for the pre boot environment, and securely tunnels the decryption keys.
+This folder documents the scripts I wrote to power on and unlock my headless, full disk encrypted (LUKS) home server remotely.
 
-This whole process can take as long as one minute before all the services in my server are ready.
+Instead of leaving a former gaming PC running all day and night, I keep the server turned off and encrypted on disk. Whenever I need it, I run one command from my laptop or phone that wakes the machine, waits for the early boot SSH daemon, and forwards the LUKS passphrase prompt straight to my terminal.
 
-## Architecture and the Double TTY
+From power on to running containers, the full sequence takes around one minute.
 
-I broke the process down into modular Bash scripts hosted on a lightweight, always on VPN gateway (`VPNServ`).
+## How the Double TTY Tunnel Works
+
+The workflow is split into small Bash scripts stored on a lightweight, always on VPN gateway (`VPNServ`).
 
 ```mermaid
 sequenceDiagram
     participant Admin as Client Device
     participant Gateway as VPN Gateway (VPNServ)
     participant Server as Main Server (Dropbear)
-    
-    Admin->>Gateway: ssh -t (Trigger 'totalControl.sh')
-    Note over Gateway: totalControl.sh executes 'magik.sh'
-    Gateway->>Server: Broadcast magic packet (Wake on LAN, or WoL)
-    Note over Gateway: Ping loop waits for response
+
+    Admin->>Gateway: ssh -t (Run totalControl.sh)
+    Note over Gateway: totalControl.sh triggers magik.sh
+    Gateway->>Server: Broadcast magic packet (Wake on LAN)
+    Note over Gateway: Ping loop waits for host reply
     Server-->>Gateway: ICMP echo reply received
-    Note over Gateway: totalControl.sh executes 'unlockPhi.sh'
-    Gateway->>Server: ssh -tt (The Double-TTY Strike)
-    Admin->>Server: cryptroot-unlock prompt passed directly to Admin
+    Note over Gateway: totalControl.sh triggers unlockPhi.sh
+    Gateway->>Server: ssh -tt (Double TTY tunnel)
+    Admin->>Server: cryptroot-unlock prompt forwarded to Client
 ```
+
 ---
 
+## Scripts
+
 ### 1. `connectGateway.sh`
-This is the script you run from your personal laptop or phone to start the whole process.
+
+Run this from a laptop or phone to connect to the VPN gateway and start the boot sequence.
 
 ```bash
 #!/bin/bash
-# Description: Connects to the VPN gateway and triggers the orchestrator script
-# Usage: Run this from your local machine
+# Connects to the VPN gateway and starts totalControl.sh
+# Usage: run from your local machine
 
 ssh -t user@VPNServ "/home/user/code/bin/totalControl.sh"
 ```
+
 ### 2. `totalControl.sh`
-This sits on your VPN gateway. It is the orchestrator that fires the magic packet and waits for the server to wake up.
+
+Stored on the VPN gateway. Sends the magic packet, polls until the server responds on the LAN, and calls the unlock script.
 
 ```bash
 #!/bin/bash
-# totalControl.sh - Orchestrates the wake and unlock sequence
+# totalControl.sh: runs wake and unlock scripts in sequence
 
-~/bin/code/magik.sh
+~/code/bin/magik.sh
 echo "Waiting for Dropbear to wake up..."
 
-# Wait for the IP to become pingable before attempting SSH
-while ! ping -c 1 -n -w 1 192.168.202.X &> /dev/null; do
+# Wait for the IP to respond to ping before trying SSH
+while ! ping -c 1 -n -w 1 192.168.202.X > /dev/null 2> /dev/null; do
     printf "."
     sleep 1
 done
@@ -59,29 +72,31 @@ echo -e "\nSystem is up! Sending unlock command..."
 ```
 
 ### 3. `magik.sh`
-This also sits on your VPN gateway. It handles the actual WoL broadcast.
+
+Stored on the VPN gateway. Sends the Wake on LAN magic packet to the server network card.
 
 ```bash
 #!/bin/bash
-# magik.sh - Broadcasts the WoL packet
+# magik.sh: broadcasts the Wake on LAN packet
 
-# Replace with the actual MAC address of the main server
+# Replace with the MAC address of the target server
 wakeonlan XX:XX:XX:XX:XX:XX
 ```
 
 ### 4. `unlockPhi.sh`
-This is the final script on my VPN gateway. It executes the Double TTY to pass the decryption prompt back to you.
+
+Stored on the VPN gateway. Uses `ssh -tt` so the interactive password prompt passes back through the gateway to your local screen.
 
 ```bash
 #!/bin/bash
-# unlockPhi.sh - The Double-TTY Strike
+# unlockPhi.sh: Double TTY unlock tunnel
 
 REMOTE_IP="192.168.202.X"
 KEY_PATH="$HOME/.ssh/VPNServ_key"
 
-# The -tt flag forces the interactive prompt back to the originating screen.
-# StrictHostKeyChecking is disabled here because the Dropbear initramfs 
-# environment has a different host signature than the fully booted OS.
+# The -tt flag forces an interactive TTY back to the client terminal.
+# StrictHostKeyChecking is disabled here because the Dropbear initramfs
+# environment uses a different host key than the booted OS.
 
 ssh -tt -i "$KEY_PATH" \
     -o "UserKnownHostsFile=/dev/null" \
@@ -89,4 +104,4 @@ ssh -tt -i "$KEY_PATH" \
     root@$REMOTE_IP "cryptroot-unlock"
 ```
 
-P.S.: For anyone wondering why I divide every task into micro tasks, it is because I was taught to divide my problems into lots of little ones. Also, on Bash, having multiple scripts that do different things is always nicer! Since I may have to use simpler tools sometime.
+> **Note**: Splitting tasks into tiny scripts is a habit from breaking big problems into small pieces. In Bash, keeping single purpose scripts also makes it easier to swap out or reuse parts when needed.
